@@ -2,15 +2,39 @@
 // Si manana cambia la URL base, se toca solo aca.
 
 const BASE = '/api';
+const TOKEN_KEY = 'pmc_token';
+
+export function guardarToken(token) {
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+export function obtenerToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
 
 async function pedir(ruta, opciones = {}) {
+  const token = obtenerToken();
+
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...opciones.headers,
+  };
+
   const r = await fetch(`${BASE}${ruta}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...opciones,
+    headers,
   });
 
   if (!r.ok) {
     const cuerpo = await r.json().catch(() => ({}));
+    if (r.status === 401) {
+      guardarToken(null);
+    }
     throw new Error(cuerpo.error || 'No pudimos conectarnos con el servidor.');
   }
 
@@ -18,6 +42,26 @@ async function pedir(ruta, opciones = {}) {
 }
 
 export const api = {
+  // Autenticación (HU-02)
+  loginSocial(proveedor, token) {
+    return pedir('/auth/social', {
+      method: 'POST',
+      body: JSON.stringify({ proveedor, token }),
+    });
+  },
+
+  loginAdmin(codigo) {
+    return pedir('/auth/admin', {
+      method: 'POST',
+      body: JSON.stringify({ codigo }),
+    });
+  },
+
+  obtenerSesionActual() {
+    return pedir('/auth/me');
+  },
+
+  // Productos (Sprint 2)
   listarProductos(filtros = {}) {
     const params = new URLSearchParams(
       Object.entries(filtros).filter(([, v]) => v !== '' && v != null)

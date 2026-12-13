@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Autenticando...</title>
+  </head>
+  <body>
+    <p>Completando inicio de sesión...</p>
+    <script>
+      const hash = window.location.hash.substring(1);
+      const params = new URLSearchParams(hash);
+      const accessToken = params.get('access_token');
+
+      if (window.opener && accessToken) {
+        window.opener.postMessage(
+          { tipo: 'oauth-token', accessToken },
+          window.location.origin
+        );
+      }
+      window.close();
+    </script>
+  </body>
+</html>
