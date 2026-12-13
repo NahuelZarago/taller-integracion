@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { useCarrito } from '../context/CarritoContext.jsx';
+
 const ESTADOS = {
   DISPONIBLE: { texto: 'En stock', clase: 'text-verde', punto: 'bg-verde' },
   STOCK_BAJO: { texto: 'Ultimas unidades', clase: 'text-naranja-fuerte', punto: 'bg-naranja' },
@@ -11,31 +14,39 @@ const pesos = new Intl.NumberFormat('es-AR', {
 });
 
 export default function ProductoCard({ producto }) {
+  const { agregarAlCarrito } = useCarrito();
   const estado = ESTADOS[producto.estadoStock] ?? ESTADOS.SIN_STOCK;
   const hayStock = producto.stock > 0;
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-linea bg-white">
-      {/* Cuando esten las fotos reales va la imagen del producto */}
-      <div className="grid aspect-[4/3] place-items-center bg-naranja-tinte text-4xl">
+      <Link
+        to={`/producto/${producto.id}`}
+        className="grid aspect-[4/3] place-items-center bg-naranja-tinte text-4xl transition hover:opacity-90"
+      >
         🐾
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col gap-1 p-4">
         <div className="flex flex-wrap gap-1">
-          {producto.etiquetas.slice(0, 3).map((e) => (
+          {producto.etiquetas?.slice(0, 3).map((e) => (
             <span
               key={e.id}
-              className="rounded-full bg-azul-tinte px-2 py-0.5 text-[11px] font-bold"
+              className="rounded-full bg-azul-tinte px-2 py-0.5 text-[11px] font-bold text-azul"
             >
               {e.nombre}
             </span>
           ))}
         </div>
 
-        <h3 className="mt-1 font-extrabold leading-tight">{producto.nombre}</h3>
+        <Link
+          to={`/producto/${producto.id}`}
+          className="mt-1 font-extrabold leading-tight text-azul hover:text-naranja-fuerte"
+        >
+          {producto.nombre}
+        </Link>
 
-        <p className="text-lg font-extrabold tabular-nums">
+        <p className="text-lg font-extrabold tabular-nums text-azul">
           {pesos.format(producto.precio)}
         </p>
 
@@ -48,9 +59,10 @@ export default function ProductoCard({ producto }) {
         <button
           type="button"
           disabled={!hayStock}
-          className={`mt-auto rounded-lg py-2 text-sm font-extrabold ${
+          onClick={() => hayStock && agregarAlCarrito(producto)}
+          className={`mt-auto rounded-lg py-2 text-sm font-extrabold transition ${
             hayStock
-              ? 'bg-naranja text-[#3A2A14] hover:bg-naranja-fuerte'
+              ? 'bg-naranja text-[#3A2A14] hover:bg-naranja-fuerte active:scale-[0.99]'
               : 'border border-azul-tinte bg-white text-azul'
           }`}
         >
