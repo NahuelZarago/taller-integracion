@@ -1,7 +1,16 @@
 // Pet Market Club - Modelo de datos
-// Sprint 2: entidades del catalogo y del motor de inventario.
-// El resto de las entidades (Pedido, Pago, Envio, etc.) se agregan
-// en los sprints siguientes segun el backlog.
+// Sprint 3 (HU-01): modelo completo, las 22 clases y los 6 enumerados
+// del diagrama de clases del DUP.
+//
+// Dos decisiones de modelado que conviene conocer antes de tocar esto:
+//
+//   1. El stock no es un campo. La existencia de un producto se calcula
+//      sumando sus MovimientoStock. Ver src/services/stock.service.js
+//
+//   2. LineaPedido congela el precio y el nombre del producto, y Pedido
+//      copia la direccion como texto en vez de apuntar a Direccion.
+//      Asi un pedido viejo conserva lo que se cobro y adonde se envio,
+//      aunque despues cambie el precio o el cliente edite su direccion.
 
 generator client {
   provider = "prisma-client-js"
@@ -37,6 +46,30 @@ enum TipoMovimiento {
   LIBERACION_RETENIDO
 }
 
+enum EstadoPedido {
+  PENDIENTE_DE_PAGO
+  PAGADO
+  EN_PREPARACION
+  DESPACHADO
+  ENTREGADO
+  CANCELADO
+}
+
+enum EstadoPago {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+  REEMBOLSADO
+}
+
+enum EstadoEnvio {
+  PENDIENTE
+  DESPACHADO
+  EN_CAMINO
+  ENTREGADO
+  DEVUELTO
+}
+
 // ---------------------------------------------------------------- usuarios
 
 model Usuario {
@@ -52,8 +85,52 @@ model Usuario {
   fechaAlta    DateTime   @default(now())
 
   movimientos MovimientoStock[]
+  direcciones Direccion[]
+  mascotas    Mascota[]
+  carrito     CarritoDeCompras?
+  pedidos     Pedido[]
+  resenias    Resenia[]
+  usosCupon   UsoCupon[]
 
   @@map("usuarios")
+}
+
+model Direccion {
+  id           Int     @id @default(autoincrement())
+  etiqueta     String  @db.VarChar(40) // "Casa", "Trabajo"
+  calle        String  @db.VarChar(120)
+  numero       String  @db.VarChar(20)
+  pisoDepto    String? @db.VarChar(30)
+  ciudad       String  @db.VarChar(80)
+  provincia    String  @db.VarChar(80)
+  codigoPostal String  @db.VarChar(12)
+  referencia   String? @db.VarChar(160)
+  predeterminada Boolean @default(false)
+
+  usuarioId Int
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("direcciones")
+}
+
+model Mascota {
+  id        Int      @id @default(autoincrement())
+  nombre    String   @db.VarChar(60)
+  especie   String   @db.VarChar(20) // PERRO | GATO | PEZ
+  edad      String?  @db.VarChar(20) // CACHORRO | ADULTO | SENIOR
+  tamanio   String?  @db.VarChar(20) // PEQUENIO | MEDIANO | GRANDE | GIGANTE
+  condicion String?  @db.VarChar(60)
+  creadaEn  DateTime @default(now())
+
+  usuarioId Int
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  // Alimenta al asistente de busqueda: las respuestas guardadas
+  // se traducen a las etiquetas con las que se filtra el catalogo.
+
+  @@index([usuarioId])
+  @@map("mascotas")
 }
 
 // ---------------------------------------------------------------- catalogo
@@ -83,6 +160,9 @@ model Producto {
 
   etiquetas   ProductoEtiqueta[]
   movimientos MovimientoStock[]
+  itemsCarrito ItemCarrito[]
+  lineasPedido LineaPedido[]
+  resenias     Resenia[]
 
   // OJO: no existe un campo "stock".
   // La existencia se calcula sumando los MovimientoStock.
@@ -98,6 +178,9 @@ model Etiqueta {
   excluyente Boolean      @default(false)
 
   productos ProductoEtiqueta[]
+
+  // excluyente = true filtra de verdad (RF-13): un alimento solo para
+  // adulto no aparece si la mascota es cachorro. false solo ordena.
 
   @@unique([nombre, tipo])
   @@map("etiquetas")
@@ -116,6 +199,19 @@ model ProductoEtiqueta {
 
 // ---------------------------------------------------------------- inventario
 
+model Proveedor {
+  id       Int     @id @default(autoincrement())
+  nombre   String  @unique @db.VarChar(120)
+  cuit     String? @db.VarChar(15)
+  telefono String? @db.VarChar(30)
+  email    String? @db.VarChar(120)
+  activo   Boolean @default(true)
+
+  movimientos MovimientoStock[]
+
+  @@map("proveedores")
+}
+
 model MovimientoStock {
   id            Int            @id @default(autoincrement())
   fecha         DateTime       @default(now())
@@ -123,15 +219,269 @@ model MovimientoStock {
   cantidad      Int // positivo en entradas, negativo en salidas
   justificacion String         @db.VarChar(255)
 
+  // Solo se completan en las entradas por compra a proveedor (RF-35)
+  costoUnitario Decimal? @db.Decimal(12, 2)
+  remito        String?  @db.VarChar(40)
+
   productoId Int
   producto   Producto @relation(fields: [productoId], references: [id])
 
   usuarioId Int
   usuario   Usuario @relation(fields: [usuarioId], references: [id])
 
+  proveedorId Int?
+  proveedor   Proveedor? @relation(fields: [proveedorId], references: [id])
+
   // Los movimientos no se editan ni se borran.
   // Una correccion se hace con un movimiento compensatorio.
 
   @@index([productoId, fecha])
   @@map("movimientos_stock")
+}
+
+// ---------------------------------------------------------------- carrito
+
+model CarritoDeCompras {
+  id            Int      @id @default(autoincrement())
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  // Un carrito pertenece a un usuario o a un visitante, nunca a los dos.
+  // El del visitante se identifica con un token que guarda el navegador
+  // y al iniciar sesion se traslada al del usuario (RF-21).
+  usuarioId Int?     @unique
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  tokenVisitante String? @unique @db.VarChar(64)
+
+  items ItemCarrito[]
+
+  @@map("carritos")
+}
+
+model ItemCarrito {
+  id         Int      @id @default(autoincrement())
+  cantidad   Int
+  agregadoEn DateTime @default(now())
+
+  carritoId Int
+  carrito   CarritoDeCompras @relation(fields: [carritoId], references: [id], onDelete: Cascade)
+
+  productoId Int
+  producto   Producto @relation(fields: [productoId], references: [id])
+
+  // El precio no se guarda aca: el carrito muestra siempre el precio
+  // vigente. El que se congela es el de LineaPedido, al comprar.
+
+  @@unique([carritoId, productoId])
+  @@map("items_carrito")
+}
+
+// ---------------------------------------------------------------- pedidos
+
+model Pedido {
+  id        Int          @id @default(autoincrement())
+  numero    String       @unique @db.VarChar(20)
+  estado    EstadoPedido @default(PENDIENTE_DE_PAGO)
+  fecha     DateTime     @default(now())
+
+  subtotal     Decimal @db.Decimal(12, 2)
+  descuento    Decimal @default(0) @db.Decimal(12, 2)
+  costoEnvio   Decimal @default(0) @db.Decimal(12, 2)
+  total        Decimal @db.Decimal(12, 2)
+
+  // La direccion se copia como texto, no se referencia a Direccion.
+  // Si el cliente la edita despues, el pedido conserva adonde fue.
+  direccionEnvio String @db.VarChar(300)
+
+  notaInterna String? @db.VarChar(300) // solo visible en el panel
+
+  usuarioId Int
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  lineas      LineaPedido[]
+  pago        Pago?
+  comprobante Comprobante?
+  envio       Envio?
+  reembolsos  Reembolso[]
+  resenias    Resenia[]
+  usosCupon   UsoCupon[]
+
+  @@index([usuarioId, fecha])
+  @@map("pedidos")
+}
+
+model LineaPedido {
+  id       Int     @id @default(autoincrement())
+  cantidad Int
+
+  // Congelados al momento de la compra, a proposito.
+  nombreProducto String  @db.VarChar(120)
+  precioUnitario Decimal @db.Decimal(12, 2)
+
+  pedidoId Int
+  pedido   Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  productoId Int
+  producto   Producto @relation(fields: [productoId], references: [id])
+
+  @@map("lineas_pedido")
+}
+
+model Pago {
+  id             Int        @id @default(autoincrement())
+  estado         EstadoPago @default(PENDIENTE)
+  monto          Decimal    @db.Decimal(12, 2)
+  metodo         String     @db.VarChar(40) // "Mercado Pago"
+  idExterno      String?    @db.VarChar(80) // id del pago en Mercado Pago
+  idPreferencia  String?    @db.VarChar(80)
+  motivoRechazo  String?    @db.VarChar(160)
+  fecha          DateTime   @default(now())
+
+  pedidoId Int    @unique
+  pedido   Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  @@map("pagos")
+}
+
+model Comprobante {
+  id        Int      @id @default(autoincrement())
+  numero    String   @unique @db.VarChar(30)
+  fecha     DateTime @default(now())
+  total     Decimal  @db.Decimal(12, 2)
+  urlArchivo String? @db.VarChar(255)
+
+  pedidoId Int    @unique
+  pedido   Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  @@map("comprobantes")
+}
+
+model Reembolso {
+  id        Int      @id @default(autoincrement())
+  monto     Decimal  @db.Decimal(12, 2)
+  motivo    String   @db.VarChar(255)
+  parcial   Boolean  @default(false)
+  vuelveAlDeposito Boolean @default(true)
+  fecha     DateTime @default(now())
+
+  pedidoId Int
+  pedido   Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  @@map("reembolsos")
+}
+
+// ---------------------------------------------------------------- envios
+
+model Envio {
+  id                Int         @id @default(autoincrement())
+  estado            EstadoEnvio @default(PENDIENTE)
+  correo            String      @db.VarChar(40) // "Andreani" | "Correo Argentino"
+  numeroSeguimiento String?     @db.VarChar(60)
+  costo             Decimal     @default(0) @db.Decimal(12, 2)
+  despachadoEn      DateTime?
+  entregadoEn       DateTime?
+
+  pedidoId Int    @unique
+  pedido   Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  eventos EventoEnvio[]
+
+  @@map("envios")
+}
+
+model EventoEnvio {
+  id          Int         @id @default(autoincrement())
+  estado      EstadoEnvio
+  descripcion String      @db.VarChar(200)
+  ubicacion   String?     @db.VarChar(120)
+  fecha       DateTime    @default(now())
+
+  envioId Int
+  envio   Envio @relation(fields: [envioId], references: [id], onDelete: Cascade)
+
+  @@index([envioId, fecha])
+  @@map("eventos_envio")
+}
+
+// ---------------------------------------------------------- promociones
+
+model Promocion {
+  id         Int      @id @default(autoincrement())
+  nombre     String   @db.VarChar(80)
+  porcentaje Int // 1 a 100
+  alcance    String   @db.VarChar(20) // CARRITO | CATEGORIA | PRODUCTOS
+  referencia String?  @db.VarChar(120) // ids de categoria o de productos
+  desde      DateTime
+  hasta      DateTime
+  activa     Boolean  @default(true)
+
+  // Se aplica sola, sin que el cliente haga nada (RF-31).
+
+  @@map("promociones")
+}
+
+model Cupon {
+  id             Int       @id @default(autoincrement())
+  codigo         String    @unique @db.VarChar(20)
+  porcentaje     Int
+  alcance        String    @db.VarChar(20) // CARRITO | CATEGORIA | PRODUCTOS
+  referencia     String?   @db.VarChar(120)
+  limiteTotal    Int
+  limitePorCliente Int     @default(1)
+  usos           Int       @default(0)
+  venceEl        DateTime?
+  activo         Boolean   @default(true)
+  creadoEn       DateTime  @default(now())
+
+  // El codigo es unico incluso entre los vencidos, para no romper
+  // la trazabilidad de los usos (excepcion E1 de "Crear cupon").
+
+  usosRegistrados UsoCupon[]
+
+  @@map("cupones")
+}
+
+model UsoCupon {
+  id    Int      @id @default(autoincrement())
+  fecha DateTime @default(now())
+  montoDescontado Decimal @db.Decimal(12, 2)
+
+  cuponId Int
+  cupon   Cupon @relation(fields: [cuponId], references: [id])
+
+  usuarioId Int
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  pedidoId Int
+  pedido   Pedido @relation(fields: [pedidoId], references: [id])
+
+  @@unique([cuponId, pedidoId])
+  @@map("usos_cupon")
+}
+
+// ---------------------------------------------------------------- resenias
+
+model Resenia {
+  id          Int      @id @default(autoincrement())
+  estrellas   Int // 1 a 5
+  texto       String?  @db.Text
+  respuesta   String?  @db.Text // la tienda contesta publicamente
+  visible     Boolean  @default(true)
+  fecha       DateTime @default(now())
+
+  usuarioId Int
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  productoId Int
+  producto   Producto @relation(fields: [productoId], references: [id])
+
+  // Se vincula tambien al pedido, y no solo al producto, para poder
+  // validar que solo reseñe quien efectivamente lo recibio.
+  pedidoId Int
+  pedido   Pedido @relation(fields: [pedidoId], references: [id])
+
+  @@unique([usuarioId, productoId, pedidoId])
+  @@index([productoId, estrellas])
+  @@map("resenias")
 }
