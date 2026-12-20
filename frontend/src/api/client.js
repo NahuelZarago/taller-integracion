@@ -42,7 +42,7 @@ async function pedir(ruta, opciones = {}) {
 }
 
 export const api = {
-  // Autenticación (HU-02)
+  // Autenticación 
   loginSocial(proveedor, token) {
     return pedir('/auth/social', {
       method: 'POST',
@@ -61,7 +61,7 @@ export const api = {
     return pedir('/auth/me');
   },
 
-  // Productos (Sprint 2)
+  // Productos
   listarProductos(filtros = {}) {
     const params = new URLSearchParams(
       Object.entries(filtros).filter(([, v]) => v !== '' && v != null)
@@ -75,5 +75,30 @@ export const api = {
 
   crearProducto(datos) {
     return pedir('/productos', { method: 'POST', body: JSON.stringify(datos) });
+  },
+
+  // Direcciones
+  listarDirecciones() {
+    return pedir('/direcciones');
+  },
+
+  crearDireccion(datos) {
+    return pedir('/direcciones', {
+      method: 'POST',
+      body: JSON.stringify(datos),
+    });
+  },
+
+  actualizarDireccion(id, datos) {
+    return pedir(`/direcciones/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(datos),
+    });
+  },
+
+  eliminarDireccion(id) {
+    return pedir(`/direcciones/${id}`, {
+      method: 'DELETE',
+    });
   },
 };
