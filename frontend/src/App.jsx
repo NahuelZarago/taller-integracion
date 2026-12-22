@@ -3,6 +3,7 @@ import { useAuth } from './context/AuthContext.jsx';
 import Catalogo from './pages/Catalogo.jsx';
 import Ingresar from './pages/Ingresar.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
+import MisDirecciones from './pages/MisDirecciones.jsx';
 
 export default function App() {
   const { usuario, cerrarSesion } = useAuth();
@@ -70,14 +71,11 @@ export default function App() {
             }
           />
 
-          {/* Ruta placeholder para tu HU-05 */}
           <Route
             path="/direcciones"
             element={
               <RutaProtegida rolRequerido="CLIENTE">
-                <div className="mx-auto max-w-2xl px-4 py-12 text-center text-sm">
-                  Gestión de direcciones de envío (HU-05)
-                </div>
+                <MisDirecciones />
               </RutaProtegida>
             }
           />
@@ -96,8 +94,10 @@ export default function App() {
         </Routes>
       </div>
 
-      <footer className="border-t border-linea bg-white py-4 text-center text-xs text-azul-suave">
-        Pet Market Club · Concepcion del Uruguay, Entre Rios
+      <footer className="border-t border-linea bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-5 text-left text-sm text-neutral-900">
+          PetMarket Club @ 2026. All rights reserved.
+        </div>
       </footer>
     </div>
   );

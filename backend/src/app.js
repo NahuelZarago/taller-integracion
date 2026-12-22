@@ -3,6 +3,7 @@ import cors from 'cors';
 import productosRoutes from './routes/productos.routes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import authRoutes from './routes/auth.routes.js';
+import direccionRoutes from './routes/direccion.routes.js';
 import carritoRoutes from './routes/carrito.routes.js';
 
 export const app = express();
@@ -22,12 +23,11 @@ app.get('/api/salud', (req, res) => {
 });
 
 app.use('/api/productos', productosRoutes);
-
 app.use('/api/auth', authRoutes);
+app.use('/api/direcciones', direccionRoutes);
 app.use('/api/carrito', carritoRoutes);
 
 // TODO proximos sprints:
-// app.use('/api/clientes', clientesRoutes);
 // app.use('/api/pedidos', pedidosRoutes);
 // app.use('/api/inventario', inventarioRoutes);
 // app.use('/api/cupones', cuponesRoutes);

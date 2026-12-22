@@ -165,3 +165,34 @@ export async function autenticarAdminConCodigo({ codigo }) {
     },
   };
 }
+  export async function obtenerUsuarioPorId(usuarioId) {
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: usuarioId },
+    select: {
+      id: true,
+      email: true,
+      rol: true,
+      nombre: true,
+      apellido: true,
+      telefono: true,
+      activo: true,
+    },
+  });
+
+  if (!usuario || !usuario.activo) {
+    throw crearErrorHttp(401, 'Tu sesión ya no es válida. Volvé a ingresar.');
+  }
+
+  const requiereCompletarPerfil =
+    usuario.rol === 'CLIENTE' &&
+    (!usuario.nombre?.trim() ||
+      !usuario.apellido?.trim() ||
+      !usuario.telefono?.trim());
+
+  const { activo, ...datosPublicos } = usuario;
+
+  return {
+    usuario: datosPublicos,
+    requiereCompletarPerfil,
+  };
+}
