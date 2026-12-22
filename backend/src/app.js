@@ -5,6 +5,7 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import authRoutes from './routes/auth.routes.js';
 import direccionRoutes from './routes/direccion.routes.js';
 import carritoRoutes from './routes/carrito.routes.js';
+import pedidoRoutes from './routes/pedido.routes.js';
 
 export const app = express();
 
@@ -26,9 +27,9 @@ app.use('/api/productos', productosRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/direcciones', direccionRoutes);
 app.use('/api/carrito', carritoRoutes);
+app.use('/api/pedidos', pedidoRoutes);
 
 // TODO proximos sprints:
-// app.use('/api/pedidos', pedidosRoutes);
 // app.use('/api/inventario', inventarioRoutes);
 // app.use('/api/cupones', cuponesRoutes);
 app.use((req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
