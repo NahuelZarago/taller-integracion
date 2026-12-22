@@ -20,7 +20,10 @@ export function errorHandler(err, req, res, next) {
   if (err.code === 'P2002') {
     return res.status(409).json({ error: 'Ya existe un registro con esos datos.' });
   }
-
+  if (err.status) {
+    return res.status(err.status).json({ error: err.message });
+  }
+  
   console.error(err);
   res.status(500).json({ error: 'Algo salio mal de nuestro lado.' });
 }
