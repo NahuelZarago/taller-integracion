@@ -109,6 +109,101 @@ async function main() {
     }
   }
 
+  // ------------------------------------------------- Sprint 3 (HU-01)
+  // Datos de las entidades nuevas, para poder probar carrito, cupones
+  // e inventario sin cargar nada a mano.
+
+  const cliente = await prisma.usuario.upsert({
+    where: { email: 'cliente.prueba@petmarketclub.com.ar' },
+    update: {},
+    create: {
+      email: 'cliente.prueba@petmarketclub.com.ar',
+      nombre: 'Lucia',
+      apellido: 'Gomez',
+      telefono: '3442111222',
+      rol: 'CLIENTE',
+    },
+  });
+
+  const yaTieneDireccion = await prisma.direccion.findFirst({
+    where: { usuarioId: cliente.id },
+  });
+  if (!yaTieneDireccion) {
+    await prisma.direccion.createMany({
+      data: [
+        {
+          usuarioId: cliente.id,
+          etiqueta: 'Casa',
+          calle: 'Galarza',
+          numero: '1255',
+          ciudad: 'Concepcion del Uruguay',
+          provincia: 'Entre Rios',
+          codigoPostal: '3260',
+          predeterminada: true,
+        },
+        {
+          usuarioId: cliente.id,
+          etiqueta: 'Trabajo',
+          calle: '9 de Julio',
+          numero: '430',
+          pisoDepto: 'Piso 2',
+          ciudad: 'Concepcion del Uruguay',
+          provincia: 'Entre Rios',
+          codigoPostal: '3260',
+        },
+      ],
+    });
+  }
+
+  const yaTieneMascota = await prisma.mascota.findFirst({ where: { usuarioId: cliente.id } });
+  if (!yaTieneMascota) {
+    await prisma.mascota.createMany({
+      data: [
+        { usuarioId: cliente.id, nombre: 'Rocco', especie: 'PERRO', edad: 'ADULTO', tamanio: 'GRANDE' },
+        { usuarioId: cliente.id, nombre: 'Mia', especie: 'GATO', edad: 'CACHORRO', tamanio: 'PEQUENIO' },
+      ],
+    });
+  }
+
+  await prisma.proveedor.upsert({
+    where: { nombre: 'Distribuidora Del Litoral' },
+    update: {},
+    create: {
+      nombre: 'Distribuidora Del Litoral',
+      cuit: '30-71234567-9',
+      telefono: '3442556677',
+      email: 'ventas@dellitoral.com.ar',
+    },
+  });
+
+  await prisma.cupon.upsert({
+    where: { codigo: 'PRIMERACOMPRA' },
+    update: {},
+    create: {
+      codigo: 'PRIMERACOMPRA',
+      porcentaje: 10,
+      alcance: 'CARRITO',
+      limiteTotal: 100,
+      limitePorCliente: 1,
+    },
+  });
+
+  const hayPromo = await prisma.promocion.findFirst({ where: { nombre: 'Promo Primavera Perros' } });
+  if (!hayPromo) {
+    const hoy = new Date();
+    const enUnMes = new Date(hoy.getTime() + 30 * 24 * 60 * 60 * 1000);
+    await prisma.promocion.create({
+      data: {
+        nombre: 'Promo Primavera Perros',
+        porcentaje: 15,
+        alcance: 'CATEGORIA',
+        referencia: String(categorias['Alimentos'].id),
+        desde: hoy,
+        hasta: enUnMes,
+      },
+    });
+  }
+
   console.log('Datos de prueba cargados.');
 }
 

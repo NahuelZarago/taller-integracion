@@ -7,6 +7,7 @@ import Catalogo from './pages/Catalogo.jsx';
 import Ingresar from './pages/Ingresar.jsx';
 import DetalleProducto from './pages/DetalleProducto.jsx';
 import Carrito from './pages/Carrito.jsx';
+import MisDirecciones from './pages/MisDirecciones.jsx';
 
 export default function App() {
   return (
@@ -21,7 +22,7 @@ export default function App() {
             <Route path="/producto/:id" element={<DetalleProducto />} />
             <Route path="/carrito" element={<Carrito />} />
 
-            {/* Ruta placeholder para HU-03 de Luciano */}
+            {/* Ruta placeholder para HU-03 */}
             <Route
               path="/completar-perfil"
               element={
@@ -33,14 +34,11 @@ export default function App() {
               }
             />
 
-            {/* Ruta placeholder para tu HU-05 */}
             <Route
               path="/direcciones"
               element={
                 <RutaProtegida rolRequerido="CLIENTE">
-                  <div className="mx-auto max-w-2xl px-4 py-12 text-center text-sm">
-                    Gestión de direcciones de envío (HU-05)
-                  </div>
+                  <MisDirecciones />
                 </RutaProtegida>
               }
             />

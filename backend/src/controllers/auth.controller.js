@@ -21,6 +21,11 @@ export async function loginAdmin(req, res, next) {
   }
 }
 
-export async function obtenerSesionActual(req, res) {
-  res.json({ usuario: req.usuario });
+export async function obtenerSesionActual(req, res, next) {
+  try {
+    const resultado = await authService.obtenerUsuarioPorId(req.usuario.id);
+    res.json(resultado);
+  } catch (err) {
+    next(err);
+  }
 }
