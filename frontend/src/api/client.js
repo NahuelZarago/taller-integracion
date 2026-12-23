@@ -42,7 +42,7 @@ async function pedir(ruta, opciones = {}) {
 }
 
 export const api = {
-  // Autenticación 
+  // Autenticación
   loginSocial(proveedor, token) {
     return pedir('/auth/social', {
       method: 'POST',
@@ -98,6 +98,31 @@ export const api = {
 
   eliminarDireccion(id) {
     return pedir(`/direcciones/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Mascotas
+  listarMascotas() {
+    return pedir('/mascotas');
+  },
+
+  crearMascota(datos) {
+    return pedir('/mascotas', {
+      method: 'POST',
+      body: JSON.stringify(datos),
+    });
+  },
+
+  actualizarMascota(id, datos) {
+    return pedir(`/mascotas/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(datos),
+    });
+  },
+
+  eliminarMascota(id) {
+    return pedir(`/mascotas/${id}`, {
       method: 'DELETE',
     });
   },

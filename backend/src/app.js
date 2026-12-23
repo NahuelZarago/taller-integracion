@@ -5,6 +5,7 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import authRoutes from './routes/auth.routes.js';
 import direccionRoutes from './routes/direccion.routes.js';
 import carritoRoutes from './routes/carrito.routes.js';
+import mascotaRoutes from './routes/mascota.routes.js';
 
 export const app = express();
 
@@ -26,6 +27,7 @@ app.use('/api/productos', productosRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/direcciones', direccionRoutes);
 app.use('/api/carrito', carritoRoutes);
+app.use('/api/mascotas', mascotaRoutes);
 
 // TODO proximos sprints:
 // app.use('/api/pedidos', pedidosRoutes);

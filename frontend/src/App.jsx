@@ -4,6 +4,7 @@ import Catalogo from './pages/Catalogo.jsx';
 import Ingresar from './pages/Ingresar.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 import MisDirecciones from './pages/MisDirecciones.jsx';
+import MisMascotas from './pages/MisMascotas.jsx';
 
 export default function App() {
   const { usuario, cerrarSesion } = useAuth();
@@ -37,9 +38,14 @@ export default function App() {
                     : usuario.nombre || usuario.email}
                 </span>
                 {usuario.rol === 'CLIENTE' && (
-                  <Link to="/direcciones" className="text-azul-suave hover:underline">
-                    Mis direcciones
-                  </Link>
+                  <>
+                    <Link to="/direcciones" className="text-azul-suave hover:underline">
+                      Mis direcciones
+                    </Link>
+                    <Link to="/mascotas" className="text-azul-suave hover:underline">
+                      Mis mascotas
+                    </Link>
+                  </>
                 )}
                 <button
                   type="button"
@@ -76,6 +82,15 @@ export default function App() {
             element={
               <RutaProtegida rolRequerido="CLIENTE">
                 <MisDirecciones />
+              </RutaProtegida>
+            }
+          />
+
+          <Route
+            path="/mascotas"
+            element={
+              <RutaProtegida rolRequerido="CLIENTE">
+                <MisMascotas />
               </RutaProtegida>
             }
           />
